@@ -1,0 +1,79 @@
+# A small demo app (brancz/prometheus-example-app) that:
+#  - listens on :8080
+#  - exposes Prometheus-format metrics at /metrics (a counter that increases on every request)
+#  - responds 200 on "/" so we can use it for probes
+#
+# This is the same image used in the kube-prometheus / prometheus-operator docs,
+# so it's a safe, well-known choice for a KCNA observability demo.
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo-app
+  namespace: observability-lab
+  labels:
+    app: demo-app
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: demo-app
+  template:
+    metadata:
+      labels:
+        app: demo-app
+      annotations:
+        # Tells a Prometheus with `prometheus.io/scrape` scrape_config to pick this pod up
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+        - name: demo-app
+          image: quay.io/brancz/prometheus-example-app:v0.5.0
+          ports:
+            - containerPort: 8080
+              name: http
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 64Mi
+          # --- KCNA-relevant: the three probe types ---
+          startupProbe:
+            httpGet:
+              path: /
+              port: 8080
+            failureThreshold: 30    # allow up to 30 * 5s = 150s to start
+            periodSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8080
+            initialDelaySeconds: 2
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: demo-app
+  namespace: observability-lab
+  labels:
+    app: demo-app
+spec:
+  selector:
+    app: demo-app
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
