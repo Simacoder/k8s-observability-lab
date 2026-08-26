@@ -149,3 +149,7 @@ kind delete cluster --name kcna-obs
 | PromQL basics | Queries run in the Prometheus UI, step 4 |
 | Logging & events | `kubectl logs`, `kubectl get events`, step 6 |
 | Observability-driven autoscaling | `02-hpa.yaml` + load generator, step 5 |
+
+
+### AUTHOR
+- [Simanga Mchunu](https://www.linkedin.com/in/simanga-mchunu-7570078a/)
